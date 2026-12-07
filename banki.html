@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Звёздные банки</title>
+<meta name="description" content="Звёздные банки — спокойная головоломка: рассортируй звёздные шарики по банкам. Уровни не повторяются и становятся сложнее.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: уютная ночная головоломка, тихий восторг
+   IDEA ночное небо над полкой со стеклянными банками, в которых собраны звёзды
+   PICTURE три телефона на «полке»: в центре живая игра, по бокам настоящие скриншоты
+   COLOUR глубокая ночь #0d1030 → фиолет #2a1b4d, золото звезды #ffd166, цвета шариков как акценты
+   TYPE Nunito 900 для названия, Nunito 600/800 для текста (тот же шрифт, что в игре)
+   LAYOUT ноутбук: название и кнопки сверху слева, ниже во всю ширину сцена с телефонами; телефон: название, живая игра, кнопки */
+:root{color-scheme:dark;--bg:#0d1030;--bg2:#2a1b4d;--ink:#f3eefe;--muted:#c3bce6;--gold:#ffd166;--red:#ff5d73;--blue:#3cc7f0;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.6 Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--gold)}
+img{max-width:100%;height:auto;display:block}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.sky{position:relative;background:radial-gradient(110% 70% at 70% 0%,#3d2b70 0%,var(--bg2) 38%,var(--bg) 100%);overflow:hidden}
+.stars{position:absolute;inset:0;pointer-events:none}
+.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.7;animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{50%{opacity:.15}}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;position:relative;z-index:2}
+nav .logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px;color:var(--ink);text-decoration:none;margin-right:auto}
+nav a{color:var(--muted);text-decoration:none;font-weight:800;font-size:15px;padding:10px 0}
+nav a:hover{color:var(--ink)}
+.hero{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:end;margin-top:clamp(28px,5vw,64px)}
+h1{font-weight:900;font-size:clamp(46px,8vw,92px);line-height:1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:34em;margin:16px 0 0}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:16px;font:900 17px/1 Nunito,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.btn.gold{background:var(--gold);color:#2a1b4d}
+.btn.gold:hover{filter:brightness(1.06)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,nav a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.stage{position:relative;z-index:1;display:flex;justify-content:center;align-items:flex-end;margin-top:clamp(28px,4vw,48px);padding-bottom:28px}
+.stage::after{content:"";position:absolute;left:4%;right:4%;bottom:0;height:28px;border-radius:14px;background:linear-gradient(#6b4fb3,#3a2a6e);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.phone{position:relative;flex:none;border-radius:38px;padding:10px;background:linear-gradient(160deg,#4a3d7a,#1c1640);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 24px 60px rgba(0,0,0,.5)}
+.phone>*{border-radius:29px;overflow:hidden;background:var(--bg)}
+.phone.live{width:330px;z-index:2}
+.phone.live iframe{display:block;width:100%;height:660px;border:0}
+.phone.side{width:250px;margin-bottom:22px;opacity:.92}
+.phone.l{transform:rotate(-7deg);margin-right:-40px}
+.phone.r{transform:rotate(7deg);margin-left:-40px}
+.tag{position:absolute;left:50%;top:-16px;transform:translateX(-50%);z-index:3;background:var(--gold);color:#2a1b4d;font-weight:900;font-size:14px;padding:6px 14px;border-radius:999px;white-space:nowrap}
+h2{font-weight:900;font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 28px;max-width:40em}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.step svg{width:100%;height:150px;display:block;margin-bottom:14px}
+.step h3,.feat h3{font-weight:900;font-size:20px;margin:0 0 6px}
+.step p,.feat p{margin:0;color:var(--muted)}
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 36px}
+.feat{display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;align-items:start;padding:18px 0;border-top:1px solid var(--line)}
+.feat .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-weight:900;font-size:22px;color:#2a1b4d}
+.deep{background:linear-gradient(180deg,var(--bg) 0%,#151238 100%)}
+.store{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;background:var(--gold);color:#2a1b4d;border-radius:28px;padding:clamp(24px,4vw,44px)}
+.store h2{color:#2a1b4d}
+.store p{margin:0;font-size:18px}
+.store .btn{background:#2a1b4d;color:#fff}
+.store .side{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.store small{font-size:14px;opacity:.8}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+footer .copy{margin-right:auto}
+@media(max-width:980px){.phone.side{display:none}.stage::after{left:10%;right:10%}}
+@media(max-width:820px){nav .pv{display:none}.hero{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.step{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}.step svg{margin:0;height:130px}.feats{grid-template-columns:minmax(0,1fr)}.store{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.phone.live{width:min(330px,100%)}.phone.live iframe{height:600px}.step{grid-template-columns:minmax(0,1fr)}.step svg{height:120px}nav a:not(.logo){font-size:14px}nav .ft{display:none}}
+@media(prefers-reduced-motion:reduce){.stars i{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="sky band">
+  <div class="stars" id="stars"></div>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="7" y="6" width="20" height="26" rx="8" fill="rgba(255,255,255,.15)" stroke="#c3bce6" stroke-width="2"/><rect x="5" y="3" width="24" height="5" rx="2.5" fill="#8a77c9"/><circle cx="17" cy="25" r="5" fill="#ff5d73"/><path d="M17 11l1.7 3.4 3.8.6-2.7 2.7.6 3.8-3.4-1.8-3.4 1.8.6-3.8-2.7-2.7 3.8-.6z" fill="#ffd166"/></svg>
+        Звёздные банки
+      </a>
+      <a href="#how">Как играть</a>
+      <a class="ft" href="#features">Особенности</a>
+      <a class="pv" href="privacy.html">Конфиденциальность</a>
+    </nav>
+
+    <div class="hero">
+      <div>
+        <h1>Звёздные банки</h1>
+        <p class="lede">Спокойная головоломка про ночное небо. Переставляй звёздные шарики, пока в каждой банке не соберётся один цвет. Уровни не повторяются и с каждым разом становятся хитрее.</p>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="banki-play.html">▶ Играть в браузере</a>
+        <a class="btn ghost" href="#store">Android-версия</a>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="phone side l"><img src="shot-2.jpg" alt="Уровень 2: банки с красными, жёлтыми и голубыми шариками" width="540" height="1200"></div>
+      <div class="phone live">
+        <span class="tag">Можно играть прямо здесь</span>
+        <div><iframe src="banki-play.html" title="Звёздные банки, игра" loading="eager"></iframe></div>
+      </div>
+      <div class="phone side r"><img src="shot-3.jpg" alt="Уровень с дополнительной пустой банкой" width="540" height="1200"></div>
+    </div>
+  </div>
+</header>
+
+<section class="band deep" id="how">
+  <div class="wrap">
+    <h2>Как играть</h2>
+    <p class="sub">Правила понятны за десять секунд, а дальше становится интереснее.</p>
+    <div class="steps">
+      <div class="step">
+        <svg viewBox="0 0 220 150" aria-hidden="true" id="st1"></svg>
+        <div><h3>Нажми на банку</h3><p>Верхняя звезда приподнимется, значит, её можно переносить.</p></div>
+      </div>
+      <div class="step">
+        <svg viewBox="0 0 220 150" aria-hidden="true" id="st2"></svg>
+        <div><h3>Перенеси на свой цвет</h3><p>Класть можно в пустую банку или на шарик того же цвета, если есть место.</p></div>
+      </div>
+      <div class="step">
+        <svg viewBox="0 0 220 150" aria-hidden="true" id="st3"></svg>
+        <div><h3>Собери все цвета</h3><p>Когда в каждой банке один цвет, уровень пройден. Чем меньше ходов, тем больше звёзд.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band deep" id="features" style="padding-top:0">
+  <div class="wrap">
+    <h2>Почему не надоест</h2>
+    <p class="sub">Игра подстраивается под тебя и каждый раз собирает новую раскладку.</p>
+    <div class="feats">
+      <div class="feat"><div class="ic" style="background:var(--gold)">∞</div><div><h3>Уровни не повторяются</h3><p>Каждый уровень собирается заново специально для тебя. Сыгранные раскладки игра запоминает и больше не выдаёт.</p></div></div>
+      <div class="feat"><div class="ic" style="background:var(--red)">↑</div><div><h3>Сложность растёт плавно</h3><p>Каждые три уровня добавляется новый цвет, до двенадцати. Позже банки становятся глубже, а раскладки хитрее.</p></div></div>
+      <div class="feat"><div class="ic" style="background:var(--blue)">?</div><div><h3>Подсказка знает решение</h3><p>Застрял? Подсказка покажет, какую звезду куда перенести. Есть отмена хода и запасная банка.</p></div></div>
+      <div class="feat"><div class="ic" style="background:#9be38b">✓</div><div><h3>Всегда решаемо</h3><p>Перед показом каждый уровень проверяется решателем. Игра заметит тупик и предложит выход.</p></div></div>
+      <div class="feat"><div class="ic" style="background:#c79bff">★</div><div><h3>Удобно при дальтонизме</h3><p>На каждом цвете свой значок: звезда, треугольник, круг. Различать шарики можно по форме.</p></div></div>
+      <div class="feat"><div class="ic" style="background:#ffa95e">⏸</div><div><h3>Прогресс не теряется</h3><p>Закрыл игру посреди уровня, и она вернёт тебя ровно туда же. Без регистрации и интернета.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band deep" id="store" style="padding-top:0">
+  <div class="wrap store">
+    <div>
+      <h2>Скоро в Google Play</h2>
+      <p>Android-версия готовится к выпуску. Пока можно играть в браузере: на телефоне и компьютере.</p>
+    </div>
+    <div class="side">
+      <a class="btn" href="banki-play.html">▶ Играть сейчас</a>
+      <small>Бесплатно. По желанию можно посмотреть ролик и получить подсказку или запасную банку.</small>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:28px">
+  <div class="wrap">
+    <span class="copy">© 2026 Звёздные банки</span>
+    <a href="privacy.html">Политика конфиденциальности</a>
+    <span>Связь: sitro2020lexa@gmail.com</span>
+  </div>
+</footer>
+
+<script>
+{
+  // звёзды
+  let seed = 7;
+  const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  document.getElementById('stars').innerHTML = Array.from({ length: 80 }, () =>
+    `<i style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 100).toFixed(1)}%;animation-delay:${(r() * 3).toFixed(1)}s;transform:scale(${(0.4 + r()).toFixed(2)})"></i>`).join('');
+
+  // мини-иллюстрации шагов: банка = массив цветов снизу вверх
+  const C = { r: '#ff5d73', y: '#ffd166', b: '#3cc7f0' };
+  const jar = (x, balls, lift, glow) => {
+    let s = `<g transform="translate(${x},14)">
+      <rect x="0" y="0" width="52" height="124" rx="22" fill="rgba(255,255,255,.07)" stroke="${glow ? '#ffd166' : 'rgba(255,255,255,.35)'}" stroke-width="${glow ? 3 : 2}"/>
+      <rect x="-4" y="-4" width="60" height="8" rx="4" fill="#8a77c9"/>`;
+    balls.forEach((c, i) => {
+      const up = lift && i === balls.length - 1 ? -34 - (4 - balls.length) * 26 : 0;
+      s += `<circle cx="26" cy="${106 - i * 27 + up}" r="11.5" fill="${C[c]}"/><circle cx="22" cy="${102 - i * 27 + up}" r="3.5" fill="#fff" opacity=".5"/>`;
+    });
+    return s + '</g>';
+  };
+  const arrow = '<path d="M86 36 Q110 6 134 36" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/><path d="M128 30l7 7-9 3" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+  document.getElementById('st1').innerHTML = jar(40, ['y', 'b', 'r'], true) + jar(128, ['r', 'y'], false);
+  document.getElementById('st2').innerHTML = arrow + jar(40, ['y', 'r'], false) + jar(128, ['r', 'b', 'b'], false, true);
+  document.getElementById('st3').innerHTML = jar(10, ['r', 'r', 'r', 'r']) + jar(84, ['y', 'y', 'y', 'y']) + jar(158, ['b', 'b', 'b', 'b']);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d1030">
+<title>Звёздные банки</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплая ночная сказка, спокойная и уютная головоломка
+   IDEA: полка со стеклянными банками, куда ловят упавшие звёзды
+   PICTURE: ряд стеклянных банок с горлышками и светящимися звёздами-шарами
+   COLOUR and TYPE: глубокая ночь #0d1030→#2a1b4d, золото #ffd166 акцент; Nunito
+   LAYOUT: верх — уровень, центр — банки, низ — четыре кнопки под большой палец */
+:root{color-scheme:dark;--bg1:#0d1030;--bg2:#2a1b4d;--ink:#f3eefe;--muted:#b2abd8;--gold:#ffd166;--b:40px;--cap:4}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:700 16px/1.4 Nunito,"Segoe UI Rounded","Arial Rounded MT Bold",system-ui,sans-serif;
+  background:var(--bg1);background:radial-gradient(120% 80% at 50% 0%,#3b2a6b 0%,var(--bg2) 35%,var(--bg1) 100%) fixed;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#sky{position:fixed;inset:0;pointer-events:none}
+#sky i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.5;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.1}}
+.app{position:relative;height:100%;display:flex;flex-direction:column;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;z-index:2}
+h1{margin:0;font-size:22px;font-weight:900;line-height:1.05}
+h1 small{display:block;font-size:13px;color:var(--muted);font-weight:700}
+.icon{width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.icon svg{width:22px;height:22px}
+#board{flex:1;min-height:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:18px 12px;margin:8px auto;width:100%;padding-top:calc(var(--b) * .5)}
+.tube{position:relative;width:calc(var(--b) + 12px);height:calc(var(--cap) * (var(--b) + 4px) + 26px);padding:0 0 6px;border:0;cursor:pointer;
+  display:flex;flex-direction:column-reverse;align-items:center;gap:4px;background:none;transition:transform .18s}
+.tube::before{content:"";position:absolute;inset:10px 0 0;border:2px solid rgba(220,215,255,.45);border-top:0;border-radius:0 0 calc(var(--b)/2 + 6px) calc(var(--b)/2 + 6px);
+  background:linear-gradient(90deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 40%,rgba(255,255,255,.09));box-shadow:inset 0 -8px 18px rgba(0,0,0,.25)}
+.tube::after{content:"";position:absolute;top:4px;left:-4px;right:-4px;height:8px;border-radius:6px;background:rgba(220,215,255,.5)}
+.tube.sel{transform:translateY(-10px)}
+.tube.sel::after{background:var(--gold)}
+.tube.done::before{border-color:var(--gold);box-shadow:inset 0 -8px 18px rgba(0,0,0,.25),0 0 18px rgba(255,209,102,.45)}
+.tube.hint::after{background:#7bd88f;animation:pulse .6s ease-in-out 4 alternate}
+@keyframes pulse{to{transform:scaleX(1.15)}}
+.tube.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.ball{position:relative;z-index:1;width:var(--b);height:var(--b);border-radius:50%;flex:none;transition:transform .18s;
+  background:var(--c);background:radial-gradient(circle at 34% 30%,#fff 0 7%,var(--c) 38%,color-mix(in srgb,var(--c) 55%,#000) 100%);
+  box-shadow:0 0 10px rgba(255,255,255,.2);box-shadow:0 0 calc(var(--b)/3) color-mix(in srgb,var(--c) 70%,transparent)}
+.ball::after{content:"";position:absolute;inset:27%;background:rgba(0,0,0,.35);background:color-mix(in srgb,var(--c) 35%,#000);clip-path:var(--cp)}
+.tube.sel .ball:last-child{transform:translateY(calc(-1 * var(--b) - 4px))}
+.ball.new{animation:drop .22s ease-out}
+@keyframes drop{from{transform:translateY(-30px)}}
+footer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:520px;width:100%;margin:0 auto}
+.btn{position:relative;min-height:60px;border:0;border-radius:18px;background:rgba(255,255,255,.1);color:var(--ink);font:inherit;font-size:13px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.btn svg{width:24px;height:24px}
+.btn:active,.icon:active{background:rgba(255,255,255,.2)}
+.btn:focus-visible,.icon:focus-visible,.tube:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.badge{position:absolute;top:5px;right:8px;min-width:20px;padding:0 5px;border-radius:10px;background:var(--gold);color:#2a1b4d;font-size:12px;line-height:20px}
+.badge.ad{background:#7bd88f}
+#toast{position:fixed;z-index:30;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(20,16,50,.92);padding:10px 16px;border-radius:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+#modal{position:fixed;inset:0;z-index:20;background:rgba(8,6,24,.7);display:none;place-items:center;padding:20px}
+#modal.on{display:grid}
+.card{width:min(340px,100%);background:linear-gradient(#352463,#1d1545);border-radius:24px;padding:26px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card h2{margin:0 0 6px;font-size:28px;font-weight:900;line-height:1.1}
+.card p{margin:0 0 18px;color:var(--muted)}
+.big{width:100%;min-height:52px;border:0;border-radius:16px;background:var(--gold);color:#2a1b4d;font:inherit;font-size:18px;font-weight:900;cursor:pointer}
+.link{margin-top:8px;background:none;color:var(--muted);min-height:44px;font-size:15px}
+.stars{font-size:40px;letter-spacing:6px;color:var(--gold);margin:4px 0 8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div class="app">
+  <header id="hdr">
+    <h1>Звёздные банки<small id="lvl">Уровень 1</small></h1>
+    <div style="display:flex;gap:8px">
+      <button class="icon" id="snd" aria-label="Звук"></button>
+      <button class="icon" id="rst" aria-label="Начать уровень заново"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button>
+    </div>
+  </header>
+  <div id="board" role="group" aria-label="Банки"></div>
+  <footer id="ftr">
+    <button class="btn" id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Отмена<span class="badge" id="bu"></span></button>
+    <button class="btn" id="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>Подсказка<span class="badge" id="bh"></span></button>
+    <button class="btn" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 4h10M8 4v14a4 4 0 0 0 8 0V4M12 9v6M9 12h6"/></svg>+ Банка<span class="badge ad">▶</span></button>
+    <button class="btn" id="skip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 7 7-7 7M13 5l7 7-7 7"/></svg>Пропуск<span class="badge ad">▶</span></button>
+  </footer>
+</div>
+<div id="toast" role="status"></div>
+<div id="modal"><div class="card" id="card"></div></div>
+
+<script>
+{
+let CAP = 4;
+const COLORS = ['#ff5d73','#ffd166','#4cc9f0','#7bd88f','#c77dff','#ff9f43','#f1f1ff','#3a86ff','#ff70d9','#2ec4b6','#c08552','#8d99ff'];
+// у каждого цвета свой значок — чтобы похожие цвета было легко различить
+const SHAPES = [
+  'polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)',
+  'circle(45%)',
+  'polygon(50% 4%,96% 90%,4% 90%)',
+  'polygon(50% 0,100% 50%,50% 100%,0 50%)',
+  'inset(10% round 18%)',
+  'polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)',
+  'polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)',
+  'polygon(50% 95%,4% 45%,4% 22%,25% 5%,50% 22%,75% 5%,96% 22%,96% 45%)',
+  'polygon(50% 0,100% 50%,70% 50%,70% 100%,30% 100%,30% 50%,0 50%)',
+  'polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%)',
+  'polygon(4% 10%,96% 10%,50% 96%)',
+  'polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)'
+];
+const FREE_UNDO = 5, FREE_HINT = 1;
+const $ = id => document.getElementById(id);
+const board = $('board');
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('sj_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('sj_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+/* ---------- правила ---------- */
+const top = t => t[t.length - 1];
+const isDone = t => t.length === 0 || (t.length === CAP && t.every(x => x === t[0]));
+const won = s => s.every(isDone);
+const canMove = (s, i, j) => i !== j && s[i].length > 0 && s[j].length < CAP && (s[j].length === 0 || top(s[j]) === top(s[i]));
+const layoutKey = s => s.map(t => t.join(',')).sort().join('|');
+
+/* ---------- решатель: путь к победе (для проверки уровней, оценки сложности и подсказок) ---------- */
+function solve(start, limit, W = 3) {
+  // оценка «беспорядка»: сколько непустых банок и сколько стыков разных цветов
+  const h = s => { let v = 0; for (const t of s) { if (!t.length) continue; v++; for (let k = 1; k < t.length; k++) if (t[k] !== t[k - 1]) v++; } return v; };
+  const heap = [];
+  const push = x => { heap.push(x); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].f <= x.f) break; heap[i] = heap[p]; i = p; } heap[i] = x; };
+  const pop = () => { const r = heap[0], x = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= x.f) break; heap[i] = heap[c]; i = c; } heap[i] = x; } return r; };
+  const seen = new Set([layoutKey(start)]);
+  push({ s: start.map(t => t.slice()), g: 0, f: 0, up: null, mv: null });
+  let n = 0;
+  solve.nodes = 0;
+  while (heap.length) {
+    const node = pop(), s = node.s;
+    if (won(s)) { solve.nodes = n; const path = []; for (let x = node; x.mv; x = x.up) path.unshift(x.mv); return path; }
+    if (++n > limit) { solve.nodes = n; return null; }
+    for (let i = 0; i < s.length; i++) {
+      const a = s[i];
+      if (!a.length || isDone(a)) continue;
+      const uni = a.every(x => x === top(a));
+      for (let j = 0; j < s.length; j++) {
+        if (!canMove(s, i, j)) continue;
+        if (!s[j].length && uni) continue;
+        const ns = s.map(t => t.slice());
+        ns[j].push(ns[i].pop());
+        const k = layoutKey(ns);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        push({ s: ns, g: node.g + 1, f: node.g + 1 + W * h(ns), up: node, mv: [i, j] });
+      }
+    }
+  }
+  solve.nodes = n;
+  return null;
+}
+
+/* ---------- уровни: всегда новые, сложность растёт ---------- */
+// цвета 3→12 (+1 каждые 3 уровня), глубина банки 4 → 5 (с 40-го) → 6 (с 80-го),
+// и из нескольких решаемых раскладок выбирается всё более запутанная
+const capFor = l => l < 40 ? 4 : l < 80 ? 5 : 6;
+const colorsFor = l => Math.min(3 + Math.floor((l - 1) / 3), COLORS.length);
+let salt = store.get('salt', null);
+if (!salt) { salt = Math.random().toString(36).slice(2, 10); store.set('salt', salt); }
+let seenL = store.get('seen', []);
+
+function gen(l, opt = {}) {
+  const prev = CAP, cap = capFor(l), colors = colorsFor(l);
+  const sl = opt.salt || salt, seen = opt.seen || new Set(seenL);
+  CAP = cap;
+  const K = l <= 3 ? 1 : Math.min(2 + Math.floor(l / 8), cap >= 6 ? 4 : 6);   // сколько раскладок сравнить
+  const want = Math.min(1, (l - 1) / 25);                       // 0 — самая простая, 1 — самая запутанная
+  const cands = [];
+  let empty = 2;
+  for (let a = 0; cands.length < K && a < 400; a++) {
+    if (a === 200 && !cands.length) empty = 3;                  // страховка: уровень всегда найдётся
+    const r = rng(hashStr(sl + ':' + l + ':' + a));
+    const pool = [];
+    for (let c = 0; c < colors; c++) for (let k = 0; k < cap; k++) pool.push(c);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const st = [];
+    for (let c = 0; c < colors; c++) st.push(pool.slice(c * cap, c * cap + cap));
+    for (let e = 0; e < empty; e++) st.push([]);
+    if (st.some(t => t.length && isDone(t))) continue;
+    const hk = hashStr(layoutKey(st)).toString(36);
+    if (seen.has(hk)) continue;
+    const path = solve(st, 60000);
+    if (!path) continue;
+    cands.push({ st, par: path.length, nodes: solve.nodes, hk });
+  }
+  CAP = prev;
+  cands.sort((x, y) => x.nodes - y.nodes || x.par - y.par);
+  const pick = cands[Math.round(want * (cands.length - 1))];
+  return Object.assign({ cap, colors }, pick);
+}
+
+/* ---------- реклама за вознаграждение: AdMob в приложении, заглушка в браузере ---------- */
+// ТЕСТОВЫЙ ID рекламного блока Google. Перед выпуском: свой ID из AdMob и AD_TESTING = false
+const AD_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
+const AD_TESTING = true;
+const AdMob = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()
+  ? Capacitor.Plugins.AdMob : null;
+const ads = { ready: false, loading: false, privacy: false };
+
+function adLoad() {
+  if (!AdMob || ads.ready || ads.loading) return;
+  ads.loading = true;
+  AdMob.prepareRewardVideoAd({ adId: AD_REWARDED_ID, isTesting: AD_TESTING })
+    .then(() => { ads.loading = false; ads.ready = true; },
+          () => { ads.loading = false; setTimeout(adLoad, 30000); });
+}
+
+if (AdMob) (async () => {
+  try {
+    await AdMob.initialize({ initializeForTesting: AD_TESTING });
+    let info = await AdMob.requestConsentInfo();
+    if (info.isConsentFormAvailable && info.status === 'REQUIRED') info = await AdMob.showConsentForm();
+    ads.privacy = info.privacyOptionsRequirementStatus === 'REQUIRED';
+    if (info.canRequestAds !== false) adLoad();
+  } catch (e) { adLoad(); }
+})();
+
+function showAd(cb) {
+  if (!ads.ready) { adLoad(); return toast('Ролик ещё загружается, попробуй через пару секунд'); }
+  ads.ready = false; locked = true;
+  let got = false, done = false, h = null;
+  const finish = (msg) => {
+    if (done) return; done = true;
+    if (h) h.remove();
+    locked = false; adLoad();
+    if (got) cb(); else if (msg) toast(msg);
+  };
+  try {
+    // в Capacitor 9 addListener отдаёт подписку сразу, в старых версиях — промис
+    Promise.resolve(AdMob.addListener('onRewardedVideoAdDismissed', () => finish('Бонус даётся за просмотр до конца')))
+      .then(x => { h = x; if (done && x) x.remove(); }, () => {});
+    AdMob.showRewardVideoAd().then(
+      () => { got = true; },
+      e => { if ((e && e.code) !== 'REWARDED_AD_CANCELLED') finish('Ролик не показался, попробуй позже'); });
+  } catch (e) { finish('Ролик не показался, попробуй позже'); }
+}
+
+function rewarded(what, cb) {
+  if (!AdMob) {  // браузер: рекламы нет, бонус сразу
+    return modal(`<h2>Бонус</h2><p>${what}<br>В приложении здесь будет короткий рекламный ролик.</p>
+      <button class="big" id="m1">Получить</button><button class="big link" id="m2">Не сейчас</button>`,
+      { m1: () => { closeModal(); cb(); }, m2: closeModal });
+  }
+  const h = { m1: () => { closeModal(); showAd(cb); }, m2: closeModal };
+  if (ads.privacy) h.m3 = () => { closeModal(); AdMob.showPrivacyOptionsForm().catch(() => {}); };
+  modal(`<h2>Бонус</h2><p>${what}<br>Посмотри короткий ролик, чтобы получить.</p>
+    <button class="big" id="m1">▶ Смотреть ролик</button><button class="big link" id="m2">Не сейчас</button>
+    ${ads.privacy ? '<button class="big link" id="m3">Настройки рекламы</button>' : ''}`, h);
+}
+
+/* ---------- звук ---------- */
+let AC = null, snd = store.get('snd', true);
+function beep(f, d = 0.09, v = 0.05) {
+  if (!snd) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(v, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + d);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d);
+  } catch (e) {}
+}
+const chord = () => [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.18, 0.05), i * 70));
+const SND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+const SND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9 4 6M21 9l-4 6"/></svg>';
+
+/* ---------- состояние ---------- */
+let lvl, st, start, sel, hist, moves, undos, hints, added, par, locked = false, lastTo = -1, hintPair = null, plan = null;
+
+function save() {
+  store.set('save', { v: 2, lvl, cap: CAP, start, st, moves, undos, hints, added, par, hist: hist.slice(-20) });
+}
+
+function load(n) {
+  const sv = store.get('save', null);
+  if (sv && sv.v === 2 && sv.lvl === n && Array.isArray(sv.st)) {
+    CAP = sv.cap; start = sv.start; st = sv.st; moves = sv.moves; undos = sv.undos; hints = sv.hints; added = sv.added; par = sv.par; hist = sv.hist || [];
+  } else {
+    const g = gen(n);
+    CAP = g.cap; start = g.st; st = start.map(t => t.slice()); par = g.par;
+    moves = 0; undos = FREE_UNDO; hints = FREE_HINT; added = false; hist = [];
+    seenL.push(g.hk); if (seenL.length > 3000) seenL = seenL.slice(-3000); store.set('seen', seenL);
+  }
+  lvl = n; store.set('lvl', n);
+  sel = -1; lastTo = -1; hintPair = null; plan = null; locked = false;
+  render();
+  if (won(st)) { locked = true; setTimeout(win, 300); }  // игру закрыли сразу после победы
+}
+
+// новый уровень может создаваться до пары секунд — показываем окно, чтобы экран не «завис»
+function loadAsync(n) {
+  locked = true;
+  modal(`<h2>Уровень ${n}</h2><p>Готовлю новые банки…</p>`, {});
+  setTimeout(() => { closeModal(); load(n); }, 40);
+}
+function next() { store.set('save', null); loadAsync(lvl + 1); }
+
+function size() {
+  if (!st) return;
+  const n = st.length;
+  const W = Math.min(document.querySelector('.app').clientWidth - 24, 900);
+  const H = window.innerHeight - $('hdr').offsetHeight - $('ftr').offsetHeight - 60;
+  let best = 0, bestPer = n;
+  for (let rows = 1; rows <= 3; rows++) {
+    const per = Math.ceil(n / rows);
+    const byW = Math.floor(W / per) - 24;
+    const byH = Math.floor(((H - (rows - 1) * 18) / rows - 26) / (CAP + 0.5)) - 4;
+    const b = Math.min(48, byW, byH);
+    if (b > best) { best = b; bestPer = per; }
+  }
+  const b = Math.max(20, best);
+  const r = document.documentElement.style;
+  r.setProperty('--b', b + 'px'); r.setProperty('--cap', CAP);
+  board.style.maxWidth = bestPer * (b + 24) + 'px';
+}
+
+function render() {
+  $('snd').innerHTML = snd ? SND_ON : SND_OFF;
+  if (!st) return;
+  $('lvl').textContent = 'Уровень ' + lvl + ' · ходов ' + moves;
+  board.innerHTML = st.map((t, i) => {
+    const cls = ['tube', i === sel && 'sel', t.length && isDone(t) && 'done', hintPair && hintPair.includes(i) && 'hint'].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-i="${i}" aria-label="Банка ${i + 1}, звёзд ${t.length} из ${CAP}">` +
+      t.map((c, k) => `<i class="ball${i === lastTo && k === t.length - 1 ? ' new' : ''}" style="--c:${COLORS[c]};--cp:${SHAPES[c]}"></i>`).join('') + '</button>';
+  }).join('');
+  const bu = $('bu'), bh = $('bh');
+  bu.textContent = undos > 0 ? undos : '▶'; bu.className = 'badge' + (undos > 0 ? '' : ' ad');
+  bh.textContent = hints > 0 ? hints : '▶'; bh.className = 'badge' + (hints > 0 ? '' : ' ad');
+  $('add').style.opacity = added ? 0.4 : 1;
+  size();
+  save();
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800);
+}
+
+function tap(i) {
+  if (locked || !st[i]) return;
+  hintPair = null; lastTo = -1;
+  if (sel < 0) {
+    if (st[i].length && !isDone(st[i])) { sel = i; beep(440, 0.05, 0.03); }
+  } else if (sel === i) {
+    sel = -1;
+  } else if (canMove(st, sel, i)) {
+    hist.push(st.map(t => t.slice()));
+    plan = plan && plan.length && plan[0][0] === sel && plan[0][1] === i ? plan.slice(1) : null;
+    st[i].push(st[sel].pop()); moves++; lastTo = i; sel = -1;
+    beep(620);
+    if (isDone(st[i])) chord();
+    if (won(st)) { locked = true; render(); setTimeout(win, 450); return; }
+    // быстрая проверка тупика после отрисовки: решатель перебрал все варианты и выхода нет
+    const snap = st;
+    setTimeout(() => { if (!locked && st === snap && !solve(st, 400) && solve.nodes <= 400) toast('Тупик: отсюда не собрать. Нажми «Отмена» или «+ Банка»'); }, 60);
+  } else if (st[i].length && !isDone(st[i])) {
+    sel = i; beep(440, 0.05, 0.03);
+  } else {
+    const el = board.children[i]; el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 300);
+    beep(180, 0.1, 0.04); return;
+  }
+  render();
+}
+
+function win() {
+  const stars = moves <= par + 2 ? 3 : moves <= par * 1.6 ? 2 : 1;
+  store.set('save', null); store.set('lvl', lvl + 1);
+  modal(`<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><h2>Уровень ${lvl} пройден!</h2>
+    <p>Ходов: ${moves}</p><button class="big" id="m1">Дальше</button>`, { m1: () => loadAsync(lvl + 1) });
+}
+
+function modal(html, handlers) {
+  $('card').innerHTML = html; $('modal').classList.add('on');
+  for (const id in handlers) $(id).onclick = handlers[id];
+  const f = $('card').querySelector('button'); if (f) f.focus();
+}
+function closeModal() { $('modal').classList.remove('on'); }
+
+/* ---------- кнопки ---------- */
+function doUndo() {
+  st = hist.pop(); moves++; sel = -1; lastTo = -1; plan = null; hintPair = null; render();
+}
+$('undo').onclick = () => {
+  if (locked) return;
+  if (!hist.length) return toast('Нечего отменять');
+  if (undos > 0) { undos--; doUndo(); }
+  else rewarded('Ещё 5 отмен хода.', () => { undos = 4; doUndo(); });
+};
+function doHint() {
+  if (locked || won(st)) return false;
+  if (!plan || !plan.length) plan = solve(st, 150000);
+  if (!plan || !plan.length) {
+    plan = null;
+    toast(solve.nodes <= 150000 ? 'Тупик: отсюда не собрать. Нажми «Отмена» или «+ Банка»' : 'Не успел найти подсказку. Отмени пару ходов');
+    return false;
+  }
+  sel = plan[0][0]; hintPair = [plan[0][1]]; render();
+  return true;
+}
+$('hint').onclick = () => {
+  if (locked) return;
+  if (hints > 0) { if (doHint()) { hints--; render(); } }
+  else rewarded('Подсказка: какую звезду куда перенести.', doHint);
+};
+$('add').onclick = () => {
+  if (locked) return;
+  if (added) return toast('Банку можно добавить один раз за уровень');
+  rewarded('Дополнительная пустая банка на этот уровень.', () => {
+    if (locked) return;
+    added = true; st.push([]); start.push([]); hist.forEach(h => h.push([])); render();
+  });
+};
+$('skip').onclick = () => { if (!locked) rewarded('Пропустить уровень ' + lvl + '.', next); };
+$('rst').onclick = () => {
+  if (locked) return;
+  st = start.map(t => t.slice()); hist = []; moves = 0; sel = -1; hintPair = null; lastTo = -1; plan = null; render();
+};
+$('snd').onclick = () => { snd = !snd; store.set('snd', snd); render(); };
+board.addEventListener('click', e => { const t = e.target.closest('.tube'); if (t) tap(+t.dataset.i); });
+window.addEventListener('resize', size);
+
+/* ---------- звёздное небо ---------- */
+const sky = $('sky'), r0 = rng(42);
+sky.innerHTML = Array.from({ length: 70 }, () =>
+  `<i style="left:${(r0() * 100).toFixed(1)}%;top:${(r0() * 100).toFixed(1)}%;animation-delay:${(r0() * 3).toFixed(1)}s;transform:scale(${(0.5 + r0()).toFixed(2)})"></i>`).join('');
+
+// для автотестов
+window.__game = { gen, solve, won, capFor, colorsFor, layoutKey,
+  state: () => ({ lvl, st, start, cap: CAP, moves, hist: hist ? hist.length : 0, locked, sel, undos, hints, added, par }) };
+{
+  const n = store.get('lvl', 1), sv = store.get('save', null);
+  if (sv && sv.lvl === n) load(n); else loadAsync(n);
+}
+}
+</script>
+</body>
+</html>
